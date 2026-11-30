@@ -27,7 +27,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Record current full and production audit results and upstream metadata
         env:
-          GITHUB_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          AUDIT_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node tools/dependency-audit.mjs "$RUNNER_TEMP/dependency-evidence"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

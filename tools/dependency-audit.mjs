@@ -7,6 +7,11 @@ import crypto from 'node:crypto';
 const output = process.argv[2];
 if (!output || fs.existsSync(output)) throw new Error('Use a new output directory');
 fs.mkdirSync(output, { recursive: true });
+const git = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' });
+const sourceCommit = (git.stdout || '').trim();
+if (git.status !== 0 || !/^[0-9a-f]{40}$/.test(sourceCommit)) throw new Error('Cannot identify checkout commit');
+if (process.env.AUDIT_SOURCE_COMMIT && sourceCommit !== process.env.AUDIT_SOURCE_COMMIT)
+  throw new Error('Checkout does not match selected audit source');
 const lockBytes = fs.readFileSync('package-lock.json');
 const lock = JSON.parse(lockBytes);
 const versions = Object.fromEntries(
@@ -53,7 +58,7 @@ const aligned = nodeMajor === 24 && typeMajor === 24 &&
   versions['@typescript-eslint/parser'] === versions['@typescript-eslint/eslint-plugin'];
 const summary = { checked_at: new Date().toISOString(), node: process.version,
   npm: capture('npm-version', ['--version']).stdout.trim(),
-  git_commit: process.env.GITHUB_SHA || null,
+  git_commit: sourceCommit, github_event_commit: process.env.GITHUB_SHA || null,
   lock_sha256: crypto.createHash('sha256').update(lockBytes).digest('hex'),
   locked_versions: versions, picomatch_paths: paths, registry, full, production,
   runtime_and_types_aligned: aligned,

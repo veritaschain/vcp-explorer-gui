@@ -40,3 +40,7 @@ regressions, static-path smoke, container checks, query-state, certificate,
 accessibility, Hash Chain and SDK/API/GUI integration gates as applicable.
 The GUI remains a first-party demo; successful builds do not establish
 external-anchor verification or protocol conformance.
+
+## 30 November first audit observation
+
+[Run 46344787349](https://github.com/veritaschain/vcp-explorer-gui/actions/runs/46344787349) completed the audit snapshot successfully. Full and production-only npm audits both returned zero findings at that moment; registry metadata still returned picomatch 4.0.7, parser/plugin 8.74.0 with TypeScript peer range `>=4.8.4 <6.1.0`, and latest Node types 26.6.11. The previously tracked picomatch advisory is not established as fixed by a zero-count feed response. Keep the tracking issue open until the upstream status is independently reconciled. [Raw artifact 15343797161](https://github.com/veritaschain/vcp-explorer-gui/actions/runs/46344787349/artifacts/15343797161) is retained for 30 days. The original report's `git_commit` recorded GitHub's event SHA `9980a1043b478e79388c0658a4087223ad493862`, not a direct Git HEAD observation; do not relabel or rewrite that historical artifact. The follow-up recorder derives actual HEAD using Git and validates the separately supplied expected checkout, retaining the event SHA as a distinct field.
