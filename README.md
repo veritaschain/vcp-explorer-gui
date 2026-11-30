@@ -10,8 +10,8 @@
 
 ![VCP Version](https://img.shields.io/badge/VCP-v1.0_(superseded_by_v1.2)-lightgrey)
 ![License](https://img.shields.io/badge/License-Apache%202.0-green)
-![React](https://img.shields.io/badge/React-18.3-61dafb)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue)
+![React](https://img.shields.io/badge/React-19.3-61dafb)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 
 A demo dashboard (mock data by default) for exploring, searching, and verifying VeritasChain Protocol (VCP) events. Built with React, TypeScript, and TailwindCSS.
 
@@ -96,13 +96,15 @@ SDK Evidence Demo above remains a separate verification path.
 
 ## Tech Stack
 
-- **Framework**: React 18 + Vite
-- **Language**: TypeScript 5.6
+- **Framework**: React 19 + Vite
+- **Language**: TypeScript 5.9
 - **Styling**: TailwindCSS 3.4
 - **State Management**: TanStack Query (React Query)
 - **Routing**: React Router 7 (static-site publication uses the opt-in hash-router profile)
 - **Icons**: Lucide React
-- **Build Tool**: Vite 6
+- **Build Tool**: Vite 8
+
+For the exact resolved versions, see [package-lock.json](package-lock.json). See [dependency maintenance and audit evidence](docs/DEPENDENCY_MAINTENANCE.md) for held upgrades and repeatable review.
 
 ## Getting Started
 
