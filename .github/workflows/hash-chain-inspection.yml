@@ -41,13 +41,18 @@ jobs:
           mkdir -p hash-chain-report
           git rev-parse HEAD > hash-chain-report/source-commit.txt
           node -e "require('node:fs').writeFileSync('hash-chain-report/runtime.json', JSON.stringify({node:process.version,openssl:process.versions.openssl}, null, 2))"
-          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort --outDir dist-api > hash-chain-report/api-preview.log 2>&1 &
+          # Vite 8.4.1 prevents concurrent preview servers in one project by default.
+          # These are isolated, test-only builds on distinct localhost ports.
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort --bypass-lock --outDir dist-api > hash-chain-report/api-preview.log 2>&1 &
           preview_api_pid=$!
-          npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --outDir dist-mock > hash-chain-report/mock-preview.log 2>&1 &
+          npm run preview -- --host 127.0.0.1 --port 4174 --strictPort --bypass-lock --outDir dist-mock > hash-chain-report/mock-preview.log 2>&1 &
           preview_mock_pid=$!
           trap 'kill "$preview_api_pid" "$preview_mock_pid" 2>/dev/null || true' EXIT
-          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 --retry-max-time 30 --output /dev/null http://127.0.0.1:4173/chain
-          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 --retry-max-time 30 --output /dev/null http://127.0.0.1:4174/chain
+          if ! curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 --retry-max-time 30 --output /dev/null http://127.0.0.1:4173/chain ||
+             ! curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 --retry-max-time 30 --output /dev/null http://127.0.0.1:4174/chain; then
+            cat hash-chain-report/api-preview.log hash-chain-report/mock-preview.log >&2
+            exit 1
+          fi
           timeout 180 node tools/tests/check-hash-chain.cjs
           timeout 120 node tools/tests/check-search-dashboard.cjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
