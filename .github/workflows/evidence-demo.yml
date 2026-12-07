@@ -31,7 +31,7 @@ jobs:
           ref: 31fe74c36a5d8cac0951de54e30e18197f5b0574
           path: api
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: gui/.nvmrc
       - name: Install the three checkouts
