@@ -3,6 +3,26 @@ import type { EventSearchParams, EventType } from '../types/vcp.ts';
 
 export const SEARCH_SYMBOLS = ['XAUUSD', 'EURUSD', 'BTCUSDT', 'USDJPY', 'GBPUSD'];
 
+export const SEARCH_VIEWS = {
+  events: {
+    title: 'Search Events', href: '/search', eventSuffix: '', eventIdLink: 'Open as Event ID',
+    description: 'Search by Trace ID, event type, symbol, or time range. Open individual Event IDs separately.',
+  },
+  proofs: {
+    title: 'Merkle Proofs', href: '/search?view=proofs', eventSuffix: '/proof', eventIdLink: 'Open proof for this Event ID',
+    description: 'Find an event and open its Merkle inclusion proof.',
+  },
+  certificates: {
+    title: 'Certificates', href: '/search?view=certificates', eventSuffix: '/certificate', eventIdLink: 'Open certificate for this Event ID',
+    description: 'Find an event and open its demonstration certificate.',
+  },
+} as const;
+
+export function getSearchView(params: URLSearchParams) {
+  const view = params.get('view');
+  return view === 'proofs' || view === 'certificates' ? SEARCH_VIEWS[view] : SEARCH_VIEWS.events;
+}
+
 export function resolveSearchQuery(query: string): {
   params: EventSearchParams;
   eventId: string | null;

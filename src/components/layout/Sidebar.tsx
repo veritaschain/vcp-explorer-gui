@@ -1,132 +1,41 @@
-import { NavLink, useLocation } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  Search,
-  FileText,
-  Link as LinkIcon,
-  ShieldCheck,
-  Building2,
-  Activity,
-  ChevronRight,
-  FlaskConical,
-} from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-const navigation = [
-  {
-    name: 'Dashboard',
-    href: '/',
-    icon: LayoutDashboard,
-  },
-  {
-    name: 'Search Events',
-    href: '/search',
-    icon: Search,
-  },
-  {
-    name: 'Hash Chain',
-    href: '/chain',
-    icon: LinkIcon,
-  },
-];
-
-const verification = [
-  {
-    name: 'Evidence Demo',
-    href: '/evidence-demo',
-    icon: FlaskConical,
-  },
-  {
-    name: 'Merkle Proofs',
-    href: '/search?view=proofs',
-    icon: ShieldCheck,
-  },
-  {
-    name: 'Certificates',
-    href: '/search?view=certificates',
-    icon: FileText,
-  },
-];
-
-const resources = [
-  {
-    name: 'Demo Entities',
-    href: '/entities',
-    icon: Building2,
-  },
-  {
-    name: 'System Status',
-    href: '/status',
-    icon: Activity,
-  },
-];
-
-interface NavItemProps {
-  name: string;
-  href: string;
-  icon: typeof LayoutDashboard;
-}
-
-function NavItem({ name, href, icon: Icon }: NavItemProps) {
-  return (
-    <NavLink
-      to={href}
-      className={({ isActive }) =>
-        cn(
-          'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 group',
-          isActive
-            ? 'bg-vcp-600/20 text-white border-l-2 border-vcp-400'
-            : 'text-vcp-400 hover:text-white hover:bg-vcp-800/50'
-        )
-      }
-    >
-      <Icon className="w-5 h-5 flex-shrink-0" />
-      <span className="flex-1">{name}</span>
-      <ChevronRight className="w-4 h-4 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
-    </NavLink>
-  );
-}
+import { currentNavigationHref, navigationGroups } from './navigation';
 
 export function Sidebar() {
-  const isEvidenceDemo = useLocation().pathname === '/evidence-demo';
+  const { pathname, search } = useLocation();
+  const currentHref = currentNavigationHref(pathname, search);
+  const isEvidenceDemo = currentHref === '/evidence-demo';
   return (
     <aside aria-label="Desktop navigation" className="fixed left-0 top-16 bottom-0 hidden w-64 overflow-y-auto border-r border-vcp-800/50 bg-vcp-900/50 backdrop-blur-sm custom-scrollbar lg:block">
       <nav className="p-4 space-y-6">
-        {/* Main Navigation */}
-        <div>
-          <h3 className="px-3 mb-2 text-xs font-semibold text-vcp-500 uppercase tracking-wider">
-            Navigation
-          </h3>
-          <div className="space-y-1">
-            {navigation.map((item) => (
-              <NavItem key={item.name} {...item} />
-            ))}
+        {navigationGroups.map(group => (
+          <div key={group.name}>
+            <h3 className="px-3 mb-2 text-xs font-semibold text-vcp-500 uppercase tracking-wider">
+              {group.name}
+            </h3>
+            <div className="space-y-1">
+              {group.items.map(({ name, href, icon: Icon }) => (
+                <Link
+                  key={href}
+                  to={href}
+                  aria-current={href === currentHref ? 'page' : undefined}
+                  className={cn(
+                    'group flex items-center gap-3 rounded-lg border-l-2 px-3 py-2.5 text-sm font-medium transition-colors',
+                    href === currentHref
+                      ? 'border-vcp-400 bg-vcp-600/20 text-white'
+                      : 'border-transparent text-vcp-400 hover:bg-vcp-800/50 hover:text-white',
+                  )}
+                >
+                  <Icon aria-hidden="true" className="w-5 h-5 flex-shrink-0" />
+                  <span className="flex-1">{name}</span>
+                  <ChevronRight aria-hidden="true" className="w-4 h-4 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
-
-        {/* Verification */}
-        <div>
-          <h3 className="px-3 mb-2 text-xs font-semibold text-vcp-500 uppercase tracking-wider">
-            Verification
-          </h3>
-          <div className="space-y-1">
-            {verification.map((item) => (
-              <NavItem key={item.name} {...item} />
-            ))}
-          </div>
-        </div>
-
-        {/* Resources */}
-        <div>
-          <h3 className="px-3 mb-2 text-xs font-semibold text-vcp-500 uppercase tracking-wider">
-            Resources
-          </h3>
-          <div className="space-y-1">
-            {resources.map((item) => (
-              <NavItem key={item.name} {...item} />
-            ))}
-          </div>
-        </div>
+        ))}
 
         {/* Quick Stats */}
         {!isEvidenceDemo && <div className="mt-8 mx-3 p-4 bg-vcp-800/30 rounded-lg border border-vcp-700/30">

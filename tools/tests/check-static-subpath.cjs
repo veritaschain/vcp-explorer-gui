@@ -93,6 +93,62 @@ let browser, context;
     await page.getByRole('heading', { name: 'Search Events', exact: true }).waitFor();
     assert.equal(new URL(page.url()).pathname, prefix);
   });
+  const menuTargets = [
+    ['Dashboard', '/', 'VCP Explorer'],
+    ['Hash Chain', '/chain', 'Hash Chain Link Inspection'],
+    ['Evidence Demo', '/evidence-demo', 'Evidence Demo'],
+    ['Demo Entities', '/entities', 'Demo Entities'],
+    ['System Status', '/status', 'System Status'],
+    ['Search Events', '/search', 'Search Events'],
+    ['Merkle Proofs', '/search?view=proofs', 'Merkle Proofs'],
+    ['Certificates', '/search?view=certificates', 'Certificates'],
+  ];
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const mobile = width === 390;
+    const menu = mobile ? page.getByRole('navigation', { name: 'Mobile navigation' })
+      : page.getByRole('complementary', { name: 'Desktop navigation' });
+    async function openMenu() {
+      if (mobile && !await menu.isVisible()) {
+        await page.getByRole('button', { name: 'Open navigation menu' }).click();
+      }
+    }
+    for (const [label, target, heading] of menuTargets) {
+      await check(`menu ${width}px: ${label}`, async () => {
+        await openMenu();
+        await menu.getByRole('link', { name: label, exact: true }).click();
+        await page.getByRole('heading', { level: 1, name: heading, exact: true }).waitFor();
+        assert.equal(new URL(page.url()).hash, '#' + target);
+        if (mobile) assert.equal(await menu.isVisible(), false);
+        await openMenu();
+        assert.deepEqual(await menu.locator('a[aria-current]').allTextContents(), [label]);
+      });
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const desktopMenu = page.getByRole('complementary', { name: 'Desktop navigation' });
+  for (const [view, suffix, selected, detailHeading] of [
+    ['proofs', '/proof', 'Merkle Proofs', 'Merkle Proof Verification'],
+    ['certificates', '/certificate', 'Certificates', 'Event Certificate'],
+    ['unknown', '', 'Search Events', 'Event Details'],
+  ]) {
+    await check('search view, result and return navigation: ' + view, async () => {
+      const target = '#/search?q=XAUUSD&view=' + view;
+      await page.goto(url + target);
+      await page.getByRole('heading', { name: selected, exact: true }).waitFor();
+      assert.deepEqual(await desktopMenu.locator('a[aria-current]').allTextContents(), [selected]);
+      const result = page.getByTestId('search-results').getByRole('link').first();
+      await result.waitFor();
+      assert.match(await result.getAttribute('href'), new RegExp('#/events/[0-9a-f-]+' + suffix + '$', 'i'));
+      await result.click();
+      await page.getByRole('heading', { name: detailHeading, exact: true }).waitFor();
+      assert.deepEqual(await desktopMenu.locator('a[aria-current]').allTextContents(), [selected]);
+      await page.goBack();
+      await page.getByRole('heading', { name: selected, exact: true }).waitFor();
+      assert.equal(new URL(page.url()).hash, target);
+      assert.equal(await page.getByRole('textbox', { name: 'Search query' }).inputValue(), 'XAUUSD');
+    });
+  }
   await check('static assets load and do not 404', async () => {
     assert.equal(pageErrors.length, 0);
     const resourcesFailed = resources.filter(x => x.status >= 400);

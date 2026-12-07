@@ -1,5 +1,7 @@
 import { Routes, Route } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
+import { DemoEntitiesPage } from '@/pages/DemoEntitiesPage';
+import { SystemStatusPage } from '@/pages/SystemStatusPage';
 import { Dashboard } from '@/pages/Dashboard';
 import { EventDetail } from '@/pages/EventDetail';
 import { MerkleProofPage } from '@/pages/MerkleProofPage';
@@ -21,6 +23,8 @@ function App() {
         <Route path="/events/:eventId/certificate" element={<CertificatePage />} />
         <Route path="/chain" element={<HashChainPage />} />
         <Route path="/chain/:traceId" element={<HashChainPage />} />
+        <Route path="/entities" element={<DemoEntitiesPage />} />
+        <Route path="/status" element={<SystemStatusPage />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>

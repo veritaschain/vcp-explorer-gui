@@ -15,7 +15,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { vcpClient } from '@/lib/api-client';
-import { resolveSearchQuery, SEARCH_SYMBOLS } from '@/lib/search-query';
+import { getSearchView, resolveSearchQuery, SEARCH_SYMBOLS } from '@/lib/search-query';
 import { formatDate, cn, getEventTypeColor } from '@/lib/utils';
 import { EventTypeBadge } from '@/components/features/EventTypeBadge';
 import { StatusBadge } from '@/components/features/StatusBadge';
@@ -28,6 +28,7 @@ const SYMBOLS = SEARCH_SYMBOLS;
 export function SearchPage() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
+  const view = getSearchView(searchParams);
   const urlQuery = searchParams.get('q') || '';
   const [showFilters, setShowFilters] = useState(false);
 
@@ -107,9 +108,9 @@ export function SearchPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-white">Search Events</h1>
+        <h1 className="text-2xl font-bold text-white">{view.title}</h1>
         <p className="text-vcp-400 mt-1">
-          Search by Trace ID, event type, symbol, or time range. Open individual Event IDs separately.
+          {view.description}
         </p>
       </div>
 
@@ -238,8 +239,8 @@ export function SearchPage() {
       {queryInput.eventId && (
         <p className="text-sm text-vcp-300">
           UUID searches filter by Trace ID. For this individual event,{' '}
-          <Link className="text-vcp-200 underline hover:text-white" to={`/events/${encodeURIComponent(queryInput.eventId)}`}>
-            Open as Event ID
+          <Link className="text-vcp-200 underline hover:text-white" to={`/events/${encodeURIComponent(queryInput.eventId)}${view.eventSuffix}`}>
+            {view.eventIdLink}
           </Link>.
         </p>
       )}
@@ -333,7 +334,7 @@ export function SearchPage() {
             {data.events.map((event) => (
               <Link
                 key={event.event_id}
-                to={`/events/${event.event_id}`}
+                to={`/events/${encodeURIComponent(event.event_id)}${view.eventSuffix}`}
                 className="flex items-center gap-4 p-4 hover:bg-vcp-800/30 transition-all group"
               >
                 {/* Event Type */}
