@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Search, Shield, ExternalLink, Menu, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { currentNavigationHref, navigationGroups } from './navigation';
 
 export function Header() {
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
-  const isEvidenceDemo = useLocation().pathname === '/evidence-demo';
+  const { pathname, search } = useLocation();
+  const currentHref = currentNavigationHref(pathname, search);
+  const isEvidenceDemo = currentHref === '/evidence-demo';
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,24 +96,23 @@ export function Header() {
         aria-label="Mobile navigation"
         aria-hidden={!mobileMenuOpen}
         className={mobileMenuOpen
-          ? 'absolute inset-x-0 top-16 border-b border-vcp-700 bg-vcp-900 p-4 shadow-xl lg:hidden'
+          ? 'absolute inset-x-0 top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-vcp-700 bg-vcp-900 p-4 shadow-xl lg:hidden'
           : 'hidden'}
       >
-        {[
-          ['Dashboard', '/'],
-          ['Search Events', '/search'],
-          ['Hash Chain', '/chain'],
-          ['Evidence Demo', '/evidence-demo'],
-          ['Merkle Proofs', '/search?view=proofs'],
-          ['Certificates', '/search?view=certificates'],
-        ].map(([label, href]) => (
+        {navigationGroups.flatMap(group => group.items).map(({ name, href }) => (
           <Link
             key={href}
             to={href}
+            aria-current={href === currentHref ? 'page' : undefined}
             onClick={() => setMobileMenuOpen(false)}
-            className="block rounded-lg px-3 py-3 text-sm font-medium text-white hover:bg-vcp-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-vcp-300"
+            className={cn(
+              'block rounded-lg border-l-2 px-3 py-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-vcp-300',
+              href === currentHref
+                ? 'border-vcp-400 bg-vcp-600/20 text-white'
+                : 'border-transparent text-white hover:bg-vcp-800',
+            )}
           >
-            {label}
+            {name}
           </Link>
         ))}
         <p className="mt-3 border-t border-vcp-800 pt-3 text-xs text-vcp-300">

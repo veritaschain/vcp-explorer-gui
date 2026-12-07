@@ -17,6 +17,8 @@ import TestRenderer, { act } from ${JSON.stringify(renderer)};
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { Dashboard } from './src/pages/Dashboard';
+import { DemoEntitiesPage } from './src/pages/DemoEntitiesPage';
+import { SystemStatusPage } from './src/pages/SystemStatusPage';
 import { SearchPage } from './src/pages/SearchPage';
 import { Header } from './src/components/layout/Header';
 import { getMockEvents, getMockSystemStatus } from './src/mock-data/events';
@@ -45,6 +47,7 @@ async function mount(element, route = '/') {
 async function check(name, operation) {
   calls.length = 0;
   globalThis.__queryStateApi = {
+    isUsingMock: () => true,
     getSystemStatus: async () => getMockSystemStatus(),
     searchEvents: async params => { calls.push(params); return getMockEvents(params); },
   };
@@ -61,6 +64,37 @@ async function check(name, operation) {
 }
 
 export async function run() {
+  await check('demo directory identifies fictional records and omits sample verification links', async () => {
+    await mount(<DemoEntitiesPage />);
+    assert.match(text(view.root), /fictional organizations/);
+    assert.match(text(view.root), /Alpha Quant Exchange/);
+    assert.match(text(view.root), /Digital Asset Fund/);
+    assert.equal(view.root.findAllByType('a').length, 0);
+  });
+  await check('system status can read bundled fixture counts offline', async () => {
+    onlineManager.setOnline(false);
+    await mount(<SystemStatusPage />);
+    assert.match(text(view.root), /Demo network snapshot/);
+    assert.match(text(view.root), /Reported events 12,160,243/);
+    assert.match(text(view.root), /Reported nodes 42/);
+  });
+  await check('system status reads connected metadata and hides stale counts after failure', async () => {
+    globalThis.__queryStateApi.isUsingMock = () => false;
+    globalThis.__queryStateApi.getSystemStatus = async () => ({ total_events: 10, active_nodes: 0 });
+    await mount(<SystemStatusPage />);
+    assert.match(text(view.root), /API-reported network snapshot/);
+    assert.match(text(view.root), /Reported nodes 0/);
+    globalThis.__queryStateApi.getSystemStatus = async () => { throw new Error('unavailable'); };
+    await act(async () => { await client.refetchQueries(); await pause(); });
+    assert.match(text(view.root), /System metadata is unavailable/);
+    assert.doesNotMatch(text(view.root), /Reported events/);
+  });
+  await check('system status reports missing or invalid counters as unavailable', async () => {
+    globalThis.__queryStateApi.getSystemStatus = async () => ({ active_nodes: -1 });
+    await mount(<SystemStatusPage />);
+    assert.match(text(view.root), /System metadata is unavailable/);
+    assert.doesNotMatch(text(view.root), /Reported nodes/);
+  });
   await check('dashboard distinguishes failed requests from loading', async () => {
     globalThis.__queryStateApi.getSystemStatus = async () => { throw new Error('offline'); };
     globalThis.__queryStateApi.searchEvents = async () => { throw new Error('offline'); };
@@ -288,6 +322,7 @@ export async function run() {
       build.onResolve({ filter: /^@\/lib\/api-client$/ }, () => ({ path: 'api-fixture', namespace: 'test' }));
       build.onLoad({ filter: /.*/, namespace: 'test' }, () => ({ contents: `
         export const vcpClient = {
+          isUsingMock: () => globalThis.__queryStateApi.isUsingMock(),
           getSystemStatus: (...args) => globalThis.__queryStateApi.getSystemStatus(...args),
           searchEvents: (...args) => globalThis.__queryStateApi.searchEvents(...args),
         };
