@@ -51,3 +51,38 @@ The vendored SDK source is fixed to adc72f0eadd3fb30e462b7d4ed51ec225e178c81.
 The only new runtime packages are @noble/curves 2.4.0 and @noble/hashes 2.4.0,
 both exact upstream SDK pins. Review them with SDK updates; the app does not
 reimplement cryptography. No audit-fix or unrelated version upgrade is intended.
+
+## 29 December 2026 — development dependency remediation
+
+Against main `af3774a281aeafcdd68d6e684f467805389668a3`, the full npm
+audit reproduced three affected dependency packages (five unique advisory
+URLs); the production-only audit had no findings. The lockfile was regenerated
+with `npm audit fix --package-lock-only --ignore-scripts`, without force,
+overrides or direct dependency changes.
+
+| Resolved development package | Before | After | Advisory |
+| --- | --- | --- | --- |
+| cross-spawn | 7.0.6 | 7.1.2 | [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh), [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f) |
+| minimatch | 11.0.9 | 11.0.28 | [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w) |
+| postcss-selector-parser | 6.1.5 | 6.1.6 | [GHSA-67xj-gfww-g738](https://github.com/advisories/GHSA-67xj-gfww-g738) |
+
+The resolver also updated minimatch's two development dependencies
+(@isaacs/nonrecursive-glob-match 1.1.0 → 1.1.13 and brace-expansion
+5.1.0 → 5.1.6) and removed cssesc 3.0.0, which is no longer required
+by postcss-selector-parser 6.1.6. All changed lock entries are dev-only;
+the manifest, production dependency entries, SDK source and application
+source are unchanged. The unaffected minimatch 3.1.5 entries remain unchanged.
+
+Local Node 24.24.0 / npm 11.21.3: clean npm ci, lint, 85/85 unit tests,
+TypeScript and Vite production build passed. Fresh full and production-only
+npm audits both returned zero findings (exit 0). The default HTML, CSS and
+JS bundles were byte-identical to the preceding integration build.
+These are point-in-time first-party observations, not a proof that all
+dependencies or deployed systems are vulnerability-free. The existing
+ESLint 9 support-status warning remains a separate maintenance concern.
+
+Local offline browser tests passed 14/14 each in Chromium, Firefox,
+Chromium API mode and Chromium static hash-subpath mode (56/56 total;
+zero HTTP(S) requests, blocked requests or browser errors during the
+verification phase). WebKit and Docker/NGINX checks are left to the
+repository's unchanged CI workflows.
