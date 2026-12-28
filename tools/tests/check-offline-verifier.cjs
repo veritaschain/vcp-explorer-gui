@@ -14,12 +14,20 @@ const output = path.resolve(process.env.OFFLINE_TEST_OUTPUT || 'offline-report')
 const prefix = process.env.OFFLINE_BASE || '/';
 const hash = process.env.OFFLINE_HASH === 'true';
 fs.mkdirSync(output, { recursive: true });
-const checks = [], errors = [], requests = [];
+const checks = [], errors = [], requests = [], blockedRequests = [];
+let networkBlocked = false;
+let offlineMode = 'browser-emulation + HTTP transport block';
+let nativeReadProbe = null;
 let initialRequests = [], offlineRequests = [];
 const nginx = fs.readFileSync('nginx.conf', 'utf8');
 const csp = nginx.match(/add_header Content-Security-Policy "([^"]+)"/)[1];
 const mime = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
 const server = http.createServer((req, res) => {
+  if (networkBlocked) {
+    blockedRequests.push({source:'server',url:req.url});
+    res.destroy();
+    return;
+  }
   let url;
   try { url = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); } catch { res.writeHead(400); res.end(); return; }
   if (!url.startsWith(prefix)) { res.writeHead(404); res.end(); return; }
@@ -51,13 +59,17 @@ let browser, context;
   context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   await context.route('**/*', route => {
     const u = new URL(route.request().url());
+    if (networkBlocked && /^https?:$/.test(u.protocol)) {
+      blockedRequests.push({source:'browser route',url:u.href});
+      return route.abort();
+    }
     if (u.origin === origin) return route.continue();
     return route.abort();
   });
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   page.on('pageerror', error => errors.push(String(error)));
-  page.on('request', request => requests.push({url: request.url(), type: request.resourceType()}));
+  context.on('request', request => requests.push({url: request.url(), type: request.resourceType()}));
   page.on('console', msg => { if (msg.type() === 'error' && /Content Security Policy|Refused to/.test(msg.text())) errors.push(msg.text()); });
   const check = async (name, fn) => {
     try { await fn(); checks.push({ name, status: 'passed' }); }
@@ -112,8 +124,33 @@ let browser, context;
     await page.getByRole('alert').waitFor();
     assert.equal(await results.count(),0);
   });
+  // Independent, native File API probe: WebKit's Playwright offline emulation
+  // can prevent even local file reads. Keep real HTTP(S) transport blocked in
+  // every engine; restore the emulation flag only if this independent probe
+  // fails in WebKit, and report that distinction in evidence.
+  const probePath = payload('native-read-probe.txt','local probe');
+  await page.locator('#offline-events').setInputFiles(probePath);
   initialRequests = requests.splice(0);
+  networkBlocked = true;
   await context.setOffline(true);
+  nativeReadProbe = await page.locator('#offline-events').evaluate(async el => {
+    try {
+      const text = new TextDecoder().decode(await el.files[0].arrayBuffer());
+      return {ok:text==='local probe', actual:text};
+    } catch (error) {
+      return {ok:false, error:String(error)};
+    }
+  });
+  if (!nativeReadProbe.ok && engine === 'webkit') {
+    offlineMode = 'HTTP transport block only (WebKit native File API fails under browser emulation)';
+    console.log('Native File probe under WebKit offline emulation: '+JSON.stringify(nativeReadProbe));
+    await context.setOffline(false);
+    const restored = await page.locator('#offline-events').evaluate(async el => new TextDecoder().decode(await el.files[0].arrayBuffer()));
+    assert.equal(restored,'local probe');
+  } else {
+    assert.equal(nativeReadProbe.ok,true,JSON.stringify(nativeReadProbe));
+  }
+  await page.locator('#offline-events').setInputFiles([]);
   await page.getByLabel('Also verify one chain', {exact:false}).check();
   for (const [id,local,overall] of [['intact','VALID','INDETERMINATE'],['tampered','INVALID','INVALID'],['missing-key','INDETERMINATE','INDETERMINATE']]) {
     await check('offline file inputs / '+id, async () => {
@@ -196,9 +233,11 @@ let browser, context;
   });
   await check('no network requests while offline, no browser errors',async()=>{
     assert.deepEqual(requests.filter(r=>/^https?:/i.test(r.url)),[]);
+    assert.deepEqual(blockedRequests,[]);
     assert.deepEqual(errors,[]);
   });
   offlineRequests = requests.splice(0);
+  networkBlocked = false;
   await context.setOffline(false);
   await check('legacy dashboard, evidence demo and browser navigation retained', async () => {
     await go('/dashboard');
@@ -213,9 +252,9 @@ let browser, context;
     assert.equal(await page.locator('#offline-events').evaluate(e=>e.files.length),0);
     assert.deepEqual(errors,[]);
   });
-  console.log(JSON.stringify({engine,browser:browser.version(),checks,errors},null,2));
+  console.log(JSON.stringify({engine,browser:browser.version(),offlineMode,nativeReadProbe,checks,errors},null,2));
 })().catch(e=>{ console.error(e);process.exitCode=1; }).finally(async()=>{
-  fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({engine,browser:browser?.version(),checks,errors,initialRequests,offlineRequests,legacyNavigationRequests:requests},null,2));
+  fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({engine,browser:browser?.version(),offlineMode,nativeReadProbe,blockedRequests,checks,errors,initialRequests,offlineRequests,legacyNavigationRequests:requests},null,2));
   await context?.close();await browser?.close();await new Promise(resolve=>server.close(resolve));
   fs.rmSync(fixtureDir,{recursive:true,force:true});
 });
