@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const crypto = require('node:crypto');
+const os = require('node:os');
 const root = path.resolve(process.env.DIST_ROOT || 'dist');
 const output = path.resolve(process.env.OFFLINE_TEST_OUTPUT || 'offline-report');
 const prefix = process.env.OFFLINE_BASE || '/';
@@ -34,7 +35,13 @@ const server = http.createServer((req, res) => {
 const fixtureRoot = path.resolve('vendor/vcp-sdk/examples/explorer-demo');
 const fixture = JSON.parse(fs.readFileSync(path.join(fixtureRoot, 'bundle.json'), 'utf8'));
 const trust = JSON.parse(fs.readFileSync(path.join(fixtureRoot, 'trust.json'), 'utf8'));
-const payload = (name, text) => ({ name, mimeType: 'application/json', buffer: Buffer.from(text) });
+// Use real local files, not Playwright's synthetic in-memory File payload.
+const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vcp-offline-fixtures-'));
+const payload = (name, text) => {
+  const file = path.join(fs.mkdtempSync(path.join(fixtureDir,'case-')),name);
+  fs.writeFileSync(file,text,'utf8');
+  return file;
+};
 let browser, context;
 (async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -62,7 +69,19 @@ let browser, context;
   const results = page.getByTestId('offline-results');
   const run = async () => {
     await page.getByRole('button', {name:'Verify locally', exact:true}).click();
-    await results.waitFor();
+    try {
+      await results.or(page.getByRole('alert')).first().waitFor({state:'visible'});
+      assert.equal(await results.count(),1,'Verification did not produce a report');
+    } catch (e) {
+      const diagnostic = {
+        status: await page.getByTestId('offline-status').textContent(),
+        alert: await page.getByRole('alert').allTextContents(),
+        browserErrors: errors,
+        files: await page.locator('input[type=file]').evaluateAll(list => list.map(el => Array.from(el.files, file => ({name:file.name,size:file.size})))),
+      };
+      console.error('Synthetic fixture verification diagnostic:', JSON.stringify(diagnostic));
+      throw e;
+    }
   };
   const assign = async (id, overrides = {}) => {
     const c = fixture.cases.find(x=>x.id===id);
@@ -198,4 +217,5 @@ let browser, context;
 })().catch(e=>{ console.error(e);process.exitCode=1; }).finally(async()=>{
   fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({engine,browser:browser?.version(),checks,errors,initialRequests,offlineRequests,legacyNavigationRequests:requests},null,2));
   await context?.close();await browser?.close();await new Promise(resolve=>server.close(resolve));
+  fs.rmSync(fixtureDir,{recursive:true,force:true});
 });
