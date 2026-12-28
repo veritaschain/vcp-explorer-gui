@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { DemoEntitiesPage } from '@/pages/DemoEntitiesPage';
 import { SystemStatusPage } from '@/pages/SystemStatusPage';
+import { OfflineVerifierPage } from '@/pages/OfflineVerifierPage';
 import { Dashboard } from '@/pages/Dashboard';
 import { EventDetail } from '@/pages/EventDetail';
 import { MerkleProofPage } from '@/pages/MerkleProofPage';
@@ -15,7 +16,8 @@ function App() {
   return (
     <Layout>
       <Routes>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/" element={<OfflineVerifierPage />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/evidence-demo" element={<EvidenceDemoPage />} />
         <Route path="/events/:eventId" element={<EventDetail />} />

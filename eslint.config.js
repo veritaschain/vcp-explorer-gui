@@ -3,7 +3,7 @@ import tsPlugin from '@typescript-eslint/eslint-plugin';
 import tsParser from '@typescript-eslint/parser';
 
 export default [
-  { ignores: ['dist/**', 'node_modules/**', 'vite.config.js', 'vite.config.d.ts'] },
+  { ignores: ['dist/**', 'node_modules/**', 'vite.config.js', 'vite.config.d.ts', 'vendor/vcp-sdk/**'] },
   {
     files: ['src/**/*.{ts,tsx}', 'vite.config.ts'],
     languageOptions: { parser: tsParser, parserOptions: { ecmaVersion: 'latest', sourceType: 'module' } },

@@ -1,0 +1,55 @@
+name: Offline VCP verifier regression
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Build and check pinned verifier
+        run: |
+          npm ci --no-audit
+          npm run lint
+          npm test
+          npm run build
+      - name: Install isolated browser test tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/vcp-offline-browser" --ignore-scripts --no-audit --save-exact playwright@1.56.1
+          node "$RUNNER_TEMP/vcp-offline-browser/node_modules/playwright/cli.js" install --with-deps ${{ matrix.browser }}
+      - name: Verify actual SDK results after disconnecting the browser
+        env:
+          PW_MODULE: ${{ runner.temp }}/vcp-offline-browser/node_modules/playwright
+          BROWSER_ENGINE: ${{ matrix.browser }}
+        run: timeout 180 node tools/tests/check-offline-verifier.cjs
+      - name: Check that API mode and static subpath mode preserve the offline verifier
+        if: matrix.browser == 'chromium'
+        env:
+          PW_MODULE: ${{ runner.temp }}/vcp-offline-browser/node_modules/playwright
+        run: |
+          VITE_USE_MOCK=false VITE_API_BASE_URL=/api/v1 npm run build -- --outDir dist-api
+          DIST_ROOT=dist-api OFFLINE_EXPECT_API=true OFFLINE_TEST_OUTPUT=offline-report-api timeout 180 node tools/tests/check-offline-verifier.cjs
+          VITE_ROUTER_MODE=hash npm run build -- --base=/explorer/app/ --outDir dist-subpath
+          DIST_ROOT=dist-subpath OFFLINE_HASH=true OFFLINE_BASE=/explorer/app/ OFFLINE_TEST_OUTPUT=offline-report-subpath timeout 180 node tools/tests/check-offline-verifier.cjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: offline-browser-evidence-${{ matrix.browser }}
+          path: offline-report*/
+          if-no-files-found: warn
+          retention-days: 14

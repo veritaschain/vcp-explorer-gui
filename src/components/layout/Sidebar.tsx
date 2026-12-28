@@ -6,6 +6,7 @@ import { currentNavigationHref, navigationGroups } from './navigation';
 export function Sidebar() {
   const { pathname, search } = useLocation();
   const currentHref = currentNavigationHref(pathname, search);
+  const isOffline = currentHref === '/';
   const isEvidenceDemo = currentHref === '/evidence-demo';
   return (
     <aside aria-label="Desktop navigation" className="fixed left-0 top-16 bottom-0 hidden w-64 overflow-y-auto border-r border-vcp-800/50 bg-vcp-900/50 backdrop-blur-sm custom-scrollbar lg:block">
@@ -38,7 +39,7 @@ export function Sidebar() {
         ))}
 
         {/* Quick Stats */}
-        {!isEvidenceDemo && <div className="mt-8 mx-3 p-4 bg-vcp-800/30 rounded-lg border border-vcp-700/30">
+        {!isOffline && !isEvidenceDemo && <div className="mt-8 mx-3 p-4 bg-vcp-800/30 rounded-lg border border-vcp-700/30">
           <h4 className="text-xs font-semibold text-vcp-400 uppercase tracking-wider mb-3">
             Demo Network Stats
           </h4>
@@ -62,10 +63,10 @@ export function Sidebar() {
         <div className="mx-3 p-3 bg-gradient-to-br from-vcp-600/20 to-verify-600/10 rounded-lg border border-vcp-600/20">
           <div className="flex items-center gap-2 mb-1">
             <div className="w-2 h-2 bg-verify-500 rounded-full" />
-            <span className="text-xs font-semibold text-white">{isEvidenceDemo ? 'VCP v1.2 · SDK evidence demo' : 'Spec: VCP v1.2 · demo data v1.0'}</span>
+            <span className="text-xs font-semibold text-white">{isOffline ? 'VCP v1.2 · Offline verification' : isEvidenceDemo ? 'VCP v1.2 · SDK evidence demo' : 'Spec: VCP v1.2 · demo data v1.0'}</span>
           </div>
           <p className="text-xs text-vcp-400">
-            {isEvidenceDemo ? 'Synthetic inputs · limited verification' : 'Demo data — not verified · SHA-256 · Ed25519'}
+            {isOffline ? 'User-supplied evidence · no API' : isEvidenceDemo ? 'Synthetic inputs · limited verification' : 'Demo data — not verified · SHA-256 · Ed25519'}
           </p>
         </div>
       </nav>

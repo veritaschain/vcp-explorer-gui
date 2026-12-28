@@ -83,7 +83,7 @@ export function EventDetail() {
         <p className="text-vcp-400 mb-6">
           The event with ID <code className="font-mono text-vcp-300">{eventId}</code> could not be found.
         </p>
-        <Link to="/" className="btn-primary inline-flex items-center gap-2">
+        <Link to="/dashboard" className="btn-primary inline-flex items-center gap-2">
           <ArrowLeft className="w-4 h-4" />
           Back to Dashboard
         </Link>
@@ -97,7 +97,7 @@ export function EventDetail() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-4">
           <Link
-            to="/"
+            to="/dashboard"
             aria-label="Back to dashboard"
             className="shrink-0 p-2 text-vcp-400 hover:text-white hover:bg-vcp-800/50 rounded-lg transition-all"
           >

@@ -222,7 +222,7 @@ let browser, context;
     const backName = isProof ? 'Back to event' : 'Back to dashboard';
     const back = main.getByRole('link', { name: backName, exact: true });
     assert.equal(await back.count(), 1);
-    assert.equal(await back.getAttribute('href'), isProof ? eventLink : '/');
+    assert.equal(await back.getAttribute('href'), isProof ? eventLink : '/dashboard');
 
     const names = isProof ? ['Copy event hash', 'Copy Merkle root']
       : ['Copy Event ID', 'Copy Trace ID', 'Copy event hash', 'Copy previous hash'];
@@ -332,11 +332,13 @@ let browser, context;
     await page.getByRole('heading', { name: isProof ? 'Event Details' : 'VCP Explorer', exact: true }).waitFor();
     item.passed = true;
   }
-  await page.goto(origin+'/');
+  await page.goto(origin+'/dashboard');
   await page.locator('a[href^="/events/"]').first().waitFor();
   const eventLink=await page.locator('a[href^="/events/"]').first().getAttribute('href');
   assert.match(eventLink,/^\/events\/[0-9a-f-]+$/i);
-  await scan('dashboard-desktop','/',1440);
+  await scan('dashboard-desktop','/dashboard',1440);
+  await scan('offline-desktop','/',1440);
+  await scan('offline-mobile','/',390);
   await scan('certificate-desktop',eventLink+'/certificate',1440);
   await scan('certificate-mobile',eventLink+'/certificate',390);
   await scan('certificate-print',eventLink+'/certificate',1440,true);
