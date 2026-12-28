@@ -70,14 +70,22 @@ let browser, context;
     const fields = {events:c.events_jsonl,anchor:c.anchor_record_json,trust:JSON.stringify(t),...overrides};
     for (const [field, data] of Object.entries(fields)) await page.locator('#offline-'+field).setInputFiles(data===null?[]:payload(field+(field==='events'?'.jsonl':'.json'),data));
   };
-  const verdict = async (id, text) => assert.ok((await page.getByTestId('offline-'+id).innerText()).includes(text), id+' expected '+text);
+  const verdict = async (id, text) => {
+    // Exact visible verdict: a substring match would also accept INVALID for VALID.
+    const badge = page.getByTestId('offline-'+id).getByText(text, {exact:true});
+    await badge.waitFor({state:'visible'});
+    assert.equal(await badge.count(), 1, id+' expected exactly one '+text+' verdict');
+  };
   await page.goto(url);
   await check('top: offline verifier, no mock data, no reported verdict or API request', async () => {
     await heading('Offline Verifier').waitFor();
     assert.equal(await results.count(),0);
     assert.equal(await page.getByText('Demo Network Stats',{exact:true}).count(),0);
     assert.equal(await page.getByRole('textbox',{name:'Search events',exact:true}).count(),0);
-    assert.equal(await page.getByRole('complementary',{name:'Desktop navigation'}).locator('a[aria-current]').innerText(),'Offline Verifier');
+    const current = page.getByRole('complementary',{name:'Desktop navigation'}).locator('a[aria-current="page"]');
+    assert.equal(await current.count(),1);
+    // WebKit appends a layout-derived line break to innerText.
+    assert.equal((await current.innerText()).trim(),'Offline Verifier');
     assert.equal(requests.filter(r=>r.type==='fetch'||r.type==='xhr'||!r.url.startsWith(origin)).length,0);
   });
   await check('missing required events: explicit error and no verdict', async () => {
