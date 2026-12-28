@@ -105,6 +105,25 @@ export async function run() {
     assert.doesNotMatch(output, /Loading anchor data/);
   });
 
+  await check('dashboard rejects successful HTML proxy responses instead of crashing', async () => {
+    globalThis.__queryStateApi.getSystemStatus = async () => '<!DOCTYPE html>';
+    globalThis.__queryStateApi.searchEvents = async () => '<!DOCTYPE html>';
+    await mount(<Dashboard />);
+    const output = text(view.root);
+    assert.match(output, /System metadata unavailable/);
+    assert.match(output, /Could not load recent events/);
+    assert.doesNotMatch(output, /Anchor not verified/);
+    assert.equal(view.root.findAllByType('a').filter(node => node.props.href?.startsWith('/events/')).length, 0);
+  });
+
+  await check('dashboard rejects malformed metadata and recent event rows', async () => {
+    globalThis.__queryStateApi.getSystemStatus = async () => ({total_events: 4});
+    globalThis.__queryStateApi.searchEvents = async () => ({events: [null]});
+    await mount(<Dashboard />);
+    assert.match(text(view.root), /System metadata unavailable/);
+    assert.match(text(view.root), /Could not load recent events/);
+  });
+
   await check('dashboard distinguishes an empty response from loading', async () => {
     globalThis.__queryStateApi.getSystemStatus = async () => ({ ...getMockSystemStatus(), last_anchor: null });
     globalThis.__queryStateApi.searchEvents = async () => ({ events: [], total: 0, query: {} });

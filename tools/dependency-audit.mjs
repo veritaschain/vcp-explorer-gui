@@ -16,7 +16,7 @@ const lockBytes = fs.readFileSync('package-lock.json');
 const lock = JSON.parse(lockBytes);
 const versions = Object.fromEntries(
   ['typescript', '@types/node', '@typescript-eslint/parser', '@typescript-eslint/eslint-plugin',
-   'express-rate-limit', 'globals', 'react', 'vite', 'lucide-react'].flatMap(name => {
+   'express-rate-limit', 'globals', 'react', 'vite', 'lucide-react', '@noble/curves', '@noble/hashes'].flatMap(name => {
     const entry = lock.packages['node_modules/' + name];
     return entry ? [[name, entry.version]] : [];
   }));

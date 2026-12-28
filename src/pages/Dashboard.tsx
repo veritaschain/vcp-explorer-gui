@@ -15,7 +15,22 @@ import { vcpClient } from '@/lib/api-client';
 import { formatDate, formatNumber } from '@/lib/utils';
 import { EventTypeBadge } from '@/components/features/EventTypeBadge';
 import { StatusBadge } from '@/components/features/StatusBadge';
-import type { EventType } from '@/types/vcp';
+import type { EventType, SystemStatusResponse, EventSearchResponse } from '@/types/vcp';
+
+// A reverse-proxy error page can arrive as HTTP 200 HTML. Do not render
+// mistyped content or stale metadata as current data.
+const object = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+const count = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+const string = (v: unknown) => typeof v === 'string';
+function validMetadata(v: unknown): v is SystemStatusResponse {
+  if (!object(v) || !count(v.total_events) || !count(v.active_nodes) || !string(v.tier) || !string(v.precision)) return false;
+  const anchor = v.last_anchor;
+  return anchor == null || (object(anchor) && count(anchor.block_number) && string(anchor.network) && string(anchor.tx_hash) && string(anchor.anchored_at));
+}
+function validRecent(v: unknown): v is EventSearchResponse {
+  return object(v) && Array.isArray(v.events) && v.events.every(e =>
+    object(e) && string(e.event_id) && string(e.type) && string(e.timestamp) && string(e.symbol) && string(e.status));
+}
 
 export function Dashboard() {
   const navigate = useNavigate();
@@ -37,8 +52,10 @@ export function Dashboard() {
   // Failed or offline-paused refreshes cannot present cached data as current.
   const systemPaused = systemQuery.fetchStatus === 'paused';
   const eventsPaused = eventsQuery.fetchStatus === 'paused';
-  const systemStatus = systemQuery.isError || systemPaused ? undefined : systemQuery.data;
-  const recentEvents = eventsQuery.isError || eventsPaused ? undefined : eventsQuery.data;
+  const systemUnavailable = systemQuery.isError || (systemQuery.isSuccess && !validMetadata(systemQuery.data));
+  const eventsUnavailable = eventsQuery.isError || (eventsQuery.isSuccess && !validRecent(eventsQuery.data));
+  const systemStatus = systemUnavailable || systemPaused ? undefined : systemQuery.data;
+  const recentEvents = eventsUnavailable || eventsPaused ? undefined : eventsQuery.data;
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,7 +139,7 @@ export function Dashboard() {
         <p role="status" className="glass-card p-5 text-sm text-vcp-300">
           Waiting for a connection to load system metadata. No current metadata is shown.
         </p>
-      ) : systemQuery.isError && (
+      ) : systemUnavailable && (
         <div role="alert" className="glass-card border-reject-500/40 p-5">
           <h2 className="font-semibold text-white">System metadata unavailable</h2>
           <p className="mt-2 text-sm text-vcp-300">Could not load current system metadata. No current node, tier or anchor information is available.</p>
@@ -184,7 +201,7 @@ export function Dashboard() {
             <p role="status" className="text-sm text-vcp-300">
               Waiting for a connection to load recent events. No current results are shown.
             </p>
-          ) : eventsQuery.isError ? (
+          ) : eventsUnavailable ? (
             <div role="alert" className="space-y-3 text-sm text-vcp-300">
               <p>Could not load recent events. No current results are available.</p>
               <button type="button" className="btn-secondary" onClick={() => void eventsQuery.refetch()} disabled={eventsQuery.isFetching}>
@@ -242,7 +259,7 @@ export function Dashboard() {
 
           {systemPaused ? (
             <p role="status" className="text-sm text-vcp-300">Waiting for a connection to load anchor metadata.</p>
-          ) : systemQuery.isError ? (
+          ) : systemUnavailable ? (
             <p role="status" className="text-sm text-vcp-300">No current anchor metadata available.</p>
           ) : systemStatus?.last_anchor ? (
             <div className="space-y-4">

@@ -10,6 +10,7 @@ export function Header() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const currentHref = currentNavigationHref(pathname, search);
+  const isOffline = currentHref === '/';
   const isEvidenceDemo = currentHref === '/evidence-demo';
 
   const handleSearch = (e: React.FormEvent) => {
@@ -51,7 +52,7 @@ export function Header() {
         </Link>
 
         {/* Search Bar */}
-        <form onSubmit={handleSearch} className="mx-4 hidden min-w-0 max-w-xl flex-1 lg:block xl:mx-8">
+        {!isOffline && <form onSubmit={handleSearch} className="mx-4 hidden min-w-0 max-w-xl flex-1 lg:block xl:mx-8">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-vcp-400" />
             <input
@@ -67,14 +68,14 @@ export function Header() {
             />
             {/* No shortcut hint until a keyboard shortcut actually exists. */}
           </div>
-        </form>
+        </form>}
 
         {/* Right Actions */}
         <div className="hidden items-center gap-2 lg:flex xl:gap-4">
           {/* Status Indicator */}
           <div className="flex items-center gap-2 rounded-full border border-vcp-600/30 bg-vcp-700/20 px-3 py-1.5">
             <div className="h-2 w-2 rounded-full bg-vcp-400" />
-            <span className="text-xs font-medium text-vcp-300">Demo</span>
+            <span className="text-xs font-medium text-vcp-300">{isOffline ? 'Offline verifier' : 'Demo'}</span>
           </div>
 
           {/* External Links */}
@@ -116,7 +117,7 @@ export function Header() {
           </Link>
         ))}
         <p className="mt-3 border-t border-vcp-800 pt-3 text-xs text-vcp-300">
-          {isEvidenceDemo ? 'VCP v1.2 · Synthetic evidence · limited verification' : 'VCP v1.2 · Demo data — not verified'}
+          {isOffline ? 'VCP v1.2 · User-supplied evidence · no API' : isEvidenceDemo ? 'VCP v1.2 · Synthetic evidence · limited verification' : 'VCP v1.2 · Demo data — not verified'}
         </p>
       </nav>
     </header>

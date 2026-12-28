@@ -38,8 +38,9 @@ content digest.
 ## Content Security Policy
 
 The response policy in `nginx.conf` permits same-origin scripts only; it does not
-allow inline scripts or `eval`. It permits Google's stylesheet and font origins
-because `index.html` uses Google Fonts. Inline styles remain allowed because
+allow inline scripts or `eval`. The offline verifier uses a bundled blob worker,
+permitted by `worker-src 'self' blob:`. The app no longer loads Google Fonts.
+Inline styles remain allowed because
 React/Framer Motion and the bundled SVG use style attributes.
 
 Connections are limited to the serving origin, the default

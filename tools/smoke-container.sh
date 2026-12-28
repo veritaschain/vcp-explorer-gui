@@ -50,12 +50,13 @@ header_value() {
 csp=$(header_value "$temporary_directory/index.headers" content-security-policy)
 [[ "$csp" == *"script-src 'self';"* ]]
 [[ "$csp" == *"object-src 'none';"* ]]
+[[ "$csp" == *"worker-src 'self' blob:;"* ]]
 [[ "$csp" == *"frame-ancestors 'self';"* ]]
 [[ "$csp" != *unsafe-eval* ]]
 
 asset=$(sed -n 's/.*src="\([^"]*\/assets\/[^"]*\.js\)".*/\1/p' "$temporary_directory/index.html")
 test -n "$asset"
-for path in / /search /evidence-demo "$asset" /api/v1/events /assets/not-found.js; do
+for path in / /dashboard /search /evidence-demo "$asset" /api/v1/events /assets/not-found.js; do
   expected_status=200
   case "$path" in /api/*|/assets/not-found.js) expected_status=404;; esac
   actual_status=$(curl --silent --show-error --max-time 5 \

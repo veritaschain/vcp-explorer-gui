@@ -12,7 +12,7 @@ const path = require('node:path');
 const http = require('node:http');
 
 const root = path.resolve('dist');
-const output = path.resolve('ui-evidence');
+const output = path.resolve(process.env.RESPONSIVE_TEST_OUTPUT || 'ui-evidence');
 fs.mkdirSync(output, { recursive: true });
 const results = [];
 const pageErrors = [];
@@ -46,7 +46,7 @@ let context;
   const page = await context.newPage();
   page.on('pageerror', error => pageErrors.push(String(error)));
   page.setDefaultTimeout(15000);
-  await page.goto(origin);
+  await page.goto(origin + '/dashboard');
   const firstEvent = page.locator('a[href^="/events/"]').first();
   await firstEvent.waitFor();
   const eventPath = await firstEvent.getAttribute('href');
@@ -99,7 +99,7 @@ let context;
     ok: await page.locator('a[href*="etherscan.io/tx/"]').count() === 0 });
 
   await page.setViewportSize({ width: 320, height: 844 });
-  await page.goto(origin + '/');
+  await page.goto(origin + '/dashboard');
   const disclosure = page.getByText('Demo data — not verified. Displayed anchors, tiers and certificates do not establish on-chain anchoring or certification.', { exact: true });
   await disclosure.waitFor();
   results.push({ kind: 'mobile-disclosure-with-menu-closed',

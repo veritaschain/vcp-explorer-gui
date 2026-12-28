@@ -62,7 +62,7 @@ async function check(name, operation) {
   const lastSearch = () => [...requests].reverse().find(request => request.path === '/api/v1/events');
 
   await check('dashboard request failures are explicit and can be retried', async () => {
-    await page.goto(origin);
+    await page.goto(origin + '/dashboard');
     await page.getByRole('heading', { name: 'System metadata unavailable', exact: true }).waitFor();
     await page.getByText('Could not load recent events. No current results are available.', { exact: true }).waitFor();
     assert.equal(await page.getByText('Loading anchor data...', { exact: true }).count(), 0);
@@ -78,7 +78,7 @@ async function check(name, operation) {
 
   await check('empty dashboard data has an empty state rather than a perpetual loader', async () => {
     mode = 'empty';
-    await page.goto(origin);
+    await page.goto(origin + '/dashboard');
     await page.getByText('No anchor record supplied.', { exact: true }).waitFor();
     await page.getByText('No recent events returned.', { exact: true }).waitFor();
     assert.equal(await page.getByText('Loading anchor data...', { exact: true }).count(), 0);

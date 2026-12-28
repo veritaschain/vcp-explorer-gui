@@ -4,17 +4,25 @@ import {
 } from 'lucide-react';
 import { getSearchView, SEARCH_VIEWS } from '@/lib/search-query';
 
+export const isOfflineRoute = (pathname: string) => (pathname.toLowerCase().replace(/\/+$/, '') || '/') === '/';
+
 export const navigationGroups = [
   {
-    name: 'Navigation',
+    name: 'Verify your records',
     items: [
-      { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+      { name: 'Offline Verifier', href: '/', icon: ShieldCheck },
+    ],
+  },
+  {
+    name: 'Legacy explorer',
+    items: [
+      { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
       { name: SEARCH_VIEWS.events.title, href: SEARCH_VIEWS.events.href, icon: Search },
       { name: 'Hash Chain', href: '/chain', icon: Link },
     ],
   },
   {
-    name: 'Verification',
+    name: 'Demo verification',
     items: [
       { name: 'Evidence Demo', href: '/evidence-demo', icon: FlaskConical },
       { name: SEARCH_VIEWS.proofs.title, href: SEARCH_VIEWS.proofs.href, icon: ShieldCheck },

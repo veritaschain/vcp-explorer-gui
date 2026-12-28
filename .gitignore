@@ -13,3 +13,13 @@ hash-chain-report/
 
 # Local AI-agent permission records may contain credentials in command arguments.
 **/.claude/settings.local.json
+
+# Local test/build evidence (not application source)
+dist-subpath/
+offline-report*/
+a11y-report/
+ui-evidence*/
+subpath-evidence/
+.browser-tools/
+.a11y-tools/
+.pdf-tools/

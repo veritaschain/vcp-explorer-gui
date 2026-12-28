@@ -29,7 +29,7 @@ export function NotFound() {
             className="btn-primary inline-flex items-center gap-2 w-full sm:w-auto justify-center"
           >
             <Home className="w-4 h-4" />
-            Go to Dashboard
+            Go to Offline Verifier
           </Link>
           <Link
             to="/search"

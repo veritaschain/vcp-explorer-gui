@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 
-const root = path.resolve('dist');
+const root = path.resolve(process.env.DIST_ROOT || 'dist');
 const prefix = '/explorer/app/';
 const output = path.resolve('subpath-evidence');
 fs.mkdirSync(output, { recursive: true });
@@ -65,11 +65,13 @@ let browser, context;
     assert.ok(!html.includes('src="/assets/'), 'root asset URL must not be deployed into the subpath');
   });
   await page.goto(url);
-  await check('dashboard works from a strictly served subpath', async () => {
-    await page.locator('a[href*="#/events/"]').first().waitFor();
+  await check('offline verifier works from a strictly served subpath', async () => {
+    await page.getByRole('heading', { name: 'Offline Verifier', exact: true }).waitFor();
+    assert.equal(await page.locator('a[href*="#/events/"]').count(), 0);
     assert.equal(new URL(page.url()).pathname, prefix);
     assert.equal(new URL(page.url()).hash, '');
   });
+  await page.goto(url + '#/dashboard');
   const eventLink = page.locator('a[href*="#/events/"]').first();
   await eventLink.click();
   await check('event route is in hash, not missing static server deep path', async () => {
@@ -94,7 +96,8 @@ let browser, context;
     assert.equal(new URL(page.url()).pathname, prefix);
   });
   const menuTargets = [
-    ['Dashboard', '/', 'VCP Explorer'],
+    ['Offline Verifier', '/', 'Offline Verifier'],
+    ['Dashboard', '/dashboard', 'VCP Explorer'],
     ['Hash Chain', '/chain', 'Hash Chain Link Inspection'],
     ['Evidence Demo', '/evidence-demo', 'Evidence Demo'],
     ['Demo Entities', '/entities', 'Demo Entities'],

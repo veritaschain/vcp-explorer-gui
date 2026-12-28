@@ -2,20 +2,39 @@
 
 > **Status correction — 25 October 2026**
 >
-> - This is first-party demo code by VeritasChain Co., Ltd., which operates the VeritasChain Standards Organization (VSO). It was written against VCP v1.0, which is superseded by VCP v1.2 (Released, tag `v1.2.0`).
+> - This is first-party software by VeritasChain Co., Ltd., which operates the VeritasChain Standards Organization (VSO). The original dashboard was written against VCP v1.0, which is superseded by VCP v1.2 (Released, tag `v1.2.0`). The new default route verifies user-supplied VCP v1.2 records locally with the development SDK.
 > - The legacy dashboard uses mock data by default. As corrected on 28 October 2026, `VITE_USE_MOCK=false` enables API requests; omitted, empty or `true` preserves mock mode, and other values are rejected. Network errors never fall back to mock data. The legacy events, anchors (including Ethereum transaction details) and certificates remain demo values, without on-chain verification. The separate Evidence Demo below runs real SDK checks over synthetic evidence and reports its limits explicitly.
 > - Conformance to any VCP tier, or to VAP, has not been independently established. There are zero external implementations of VAP or any of its profiles, including VCP. Not certified: VSO does not issue certifications itself; the scheme requires a Conformity Assessment Body (CAB) independent of the scheme owner, and the only registered CAB, VeritasChain Co., Ltd., is not independent (VAP v1.2 ERRATA E-2026-10-21). Event "certificates" here are JSON/print views, not certification or a compliance finding.
 
-**VeritasChain Protocol Explorer - Web Dashboard for VCP Event Exploration and Verification**
+**VeritasChain Protocol Explorer — Offline VCP v1.2 Verifier and Legacy Demo Dashboard**
 
-![VCP Version](https://img.shields.io/badge/VCP-v1.0_(superseded_by_v1.2)-lightgrey)
+![VCP Version](https://img.shields.io/badge/VCP-v1.2_offline-blue)
 ![License](https://img.shields.io/badge/License-Apache%202.0-green)
 ![React](https://img.shields.io/badge/React-19.3-61dafb)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 
-A demo dashboard (mock data by default) for exploring, searching, and verifying VeritasChain Protocol (VCP) events. Built with React, TypeScript, and TailwindCSS.
+The default route is an offline verifier for user-supplied JSONL, AnchorRecord and trusted public key files. The former dashboard remains at `/dashboard`; legacy demo/API routes and the synthetic Evidence Demo are retained. Built with React, TypeScript, and TailwindCSS.
 
 ## Features
+
+### Offline Verifier (default route)
+
+`/` runs the pinned SDK in an inline bundled Web Worker and does not request an
+API, load mock evidence, or transmit evidence. It supports actual VCP v1.2
+JSONL, an optional AnchorRecord and separate Ed25519 trust policy. The SDK
+strictly parses exact integer literals as bigint; the adapter refuses unsafe
+integer-valued decimal/exponent representations rather than round them.
+Local and full verdicts retain INVALID > INDETERMINATE > VALID and individual
+SDK checks/reasons. External anchoring is **not authenticated**, so an intact
+batch with covered local checks matching still is INDETERMINATE overall.
+Records stay in memory; report export is user-initiated and can contain
+sensitive diagnostics.
+
+See [Offline Verifier guide](docs/OFFLINE_VERIFIER.md) for file formats, limits,
+trust boundaries, running the built app without Internet, and regression tests.
+The legacy dashboard and all old event/search/proof/chain/certificate routes
+remain available; the legacy dashboard's link moved from `/` to `/dashboard`.
+
 
 ### SDK Evidence Demo
 
@@ -209,18 +228,18 @@ npm run lint
 
 ## Docker Deployment
 
-The bundled nginx configuration serves the static demo independently of any
+The bundled nginx configuration serves the static verifier and legacy demo independently of any
 external API hostname. `/api/` returns 404 until an operator configures a real
 backend; an unreachable placeholder upstream must not prevent the UI starting.
-The application currently uses mock data by default. This container check does
+The legacy dashboard uses mock data by default; the root verifier never loads mock data. This container check does
 not establish connectivity to a deployed API.
 
 The runtime is an official, digest-pinned NGINX Unprivileged image, running as
 UID/GID `101:101` on container port `8080`. NGINX sends a Content Security Policy
-on HTML, assets and error responses. It permits the Google Fonts used by this
-UI, inline styles used by React/Framer Motion, the default Explorer HTTPS API,
+on HTML, assets and error responses. It permits an inline bundled blob worker,
+inline styles used by React/Framer Motion, the default Explorer HTTPS API,
 and the documented local API on port `3001`. Scripts must come from the same
-origin. When configuring another API host, explicitly add its origin to
+origin. The app no longer loads external fonts. When configuring another API host, explicitly add its origin to
 `connect-src` in `nginx.conf` and configure the API's CORS policy before rebuilding.
 See [container security and pin provenance](docs/CONTAINER_SECURITY.md).
 

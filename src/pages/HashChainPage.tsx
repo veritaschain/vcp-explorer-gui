@@ -89,7 +89,7 @@ export function HashChainPage() {
   return (
     <div className="space-y-6 min-w-0">
       <div className="flex items-center gap-4">
-        <Link to="/" aria-label="Back to dashboard" className="p-2 text-vcp-300 hover:text-white hover:bg-vcp-800/50 rounded-lg">
+        <Link to="/dashboard" aria-label="Back to dashboard" className="p-2 text-vcp-300 hover:text-white hover:bg-vcp-800/50 rounded-lg">
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div>
