@@ -15,7 +15,7 @@ if (process.env.AUDIT_SOURCE_COMMIT && sourceCommit !== process.env.AUDIT_SOURCE
 const lockBytes = fs.readFileSync('package-lock.json');
 const lock = JSON.parse(lockBytes);
 const versions = Object.fromEntries(
-  ['typescript', '@types/node', '@typescript-eslint/parser', '@typescript-eslint/eslint-plugin',
+  ['typescript', '@types/node', 'eslint', '@eslint/js', '@typescript-eslint/parser', '@typescript-eslint/eslint-plugin',
    'express-rate-limit', 'globals', 'react', 'vite', 'lucide-react', '@noble/curves', '@noble/hashes'].flatMap(name => {
     const entry = lock.packages['node_modules/' + name];
     return entry ? [[name, entry.version]] : [];
@@ -55,7 +55,8 @@ for (const name of ['picomatch', '@typescript-eslint/parser', '@typescript-eslin
 const nodeMajor = Number(process.versions.node.split('.')[0]);
 const typeMajor = Number(versions['@types/node']?.split('.')[0]);
 const aligned = nodeMajor === 24 && typeMajor === 24 &&
-  versions['@typescript-eslint/parser'] === versions['@typescript-eslint/eslint-plugin'];
+  versions['@typescript-eslint/parser'] === versions['@typescript-eslint/eslint-plugin'] &&
+  Number(versions.eslint?.split('.')[0]) === Number(versions['@eslint/js']?.split('.')[0]);
 const summary = { checked_at: new Date().toISOString(), node: process.version,
   npm: capture('npm-version', ['--version']).stdout.trim(),
   git_commit: sourceCommit, github_event_commit: process.env.GITHUB_SHA || null,
