@@ -19,7 +19,7 @@ const root = path.resolve('dist');
 const fixtureRoot = path.resolve('vendor/vcp-sdk/examples/explorer-demo');
 const fixture = JSON.parse(fs.readFileSync(path.join(fixtureRoot, 'bundle.json'), 'utf8'));
 const trust = JSON.parse(fs.readFileSync(path.join(fixtureRoot, 'trust.json'), 'utf8'));
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vcp-safari-'));
+const tmp = fs.realpathSync(fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'vcp-safari-')));
 let driver, session, base, blocked = false;
 const served = [];
 // Use the same strict CSP as the distributed loopback offline server.
@@ -30,6 +30,12 @@ const server = http.createServer((req, res) => {
   served.push(req.url);
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    if (pathname === '/__native_file_probe_none__' || pathname === '/__native_file_probe_blob__') {
+      const controlCsp = pathname.endsWith('_none__') ? csp.replace('connect-src blob:', "connect-src 'none'") : csp;
+      res.writeHead(200, {'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':controlCsp,'Cache-Control':'no-store'});
+      res.end('<!doctype html><title>Independent file API probe</title><h1>File API probe</h1><input type="file" id="offline-events">');
+      return;
+    }
     if (pathname.startsWith('/api/')) { res.writeHead(404); res.end(); return; }
     let target = path.resolve(root, '.' + pathname);
     if (target !== root && !target.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }
@@ -96,7 +102,7 @@ async function go(route) {
 }
 async function setFile(field, content) {
   const name = field + (field === 'events' ? '.jsonl' : '.json');
-  const file = path.join(fs.mkdtempSync(path.join(tmp,'case-')), name);
+  const file = path.join(fs.realpathSync(fs.mkdtempSync(path.join(tmp,'case-'))), name);
   fs.writeFileSync(file,content,'utf8');
   const id = await element('css selector','#offline-' + field);
   // W3C element send keys on a real local file input, not a constructed File.
@@ -147,6 +153,23 @@ try {
   assert.ok(created.capabilities.browserVersion);
   await wd('POST','/timeouts',{implicit:5000,pageLoad:30000,script:20000});
   await wd('POST','/window/rect',{width:1280,height:800,x:0,y:0});
+  // Probe the browser API separately from the React/SDK code, using the same
+  // native local input. Compare the prior no-connect policy and local Blob
+  // permission without relaxing HTTP or HTTPS connectivity.
+  report.fileApiProbe = {};
+  for (const policy of ['none','blob']) {
+    await go('/__native_file_probe_' + policy + '__');
+    await setFile('events','local native probe');
+    report.fileApiProbe[policy] = await wd('POST','/execute/async',{script:`
+      const done=arguments[arguments.length-1], f=document.querySelector('#offline-events').files[0];
+      const inspect=async (read)=>{try{return {ok:true,text:new TextDecoder().decode(await read())}}catch(e){return {ok:false,error:String(e)}}};
+      (async()=>done({arrayBuffer:await inspect(()=>f.arrayBuffer()),fileReader:await inspect(()=>new Promise((resolve,reject)=>{
+        const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsArrayBuffer(f);
+      })),memoryBlob:await inspect(()=>new Blob(['memory probe']).arrayBuffer())}))();
+    `,args:[]});
+  }
+  console.log('Native file API policy comparison:',JSON.stringify(report.fileApiProbe));
+  assert.deepEqual(report.fileApiProbe.blob.arrayBuffer,{ok:true,text:'local native probe'});
   await go('/');
   report.userAgent = await js('return navigator.userAgent');
   assert.match(report.userAgent,/Version\/[\d.]+.*Safari\//);

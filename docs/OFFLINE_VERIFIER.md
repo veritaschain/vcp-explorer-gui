@@ -110,7 +110,8 @@ The `Native Safari regression` workflow builds the same production GUI on
 a GitHub-hosted macOS 15 runner, starts Apple's `/usr/bin/safaridriver`,
 records Safari/macOS capabilities and runs synthetic evidence through real
 native file inputs via W3C WebDriver. Its test server is loopback-only with
-the distributed offline server's strict CSP (`connect-src 'none'`); the
+the distributed offline server's strict CSP (`connect-src blob:`, allowing
+local object URLs but no HTTP(S) connections); the
 test also refuses every server request during verification and checks
 resource timings, CSP violations and page errors. It does not emulate
 `navigator.onLine=false` or change the host's network connection.
