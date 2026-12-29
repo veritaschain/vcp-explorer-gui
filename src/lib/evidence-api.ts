@@ -16,15 +16,15 @@ async function getEvidenceJson(path: string, signal?: AbortSignal): Promise<unkn
     });
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new Error('Could not connect to the evidence API. No verification result is available.');
+    throw new Error('Could not connect to the evidence API. No verification result is available.', { cause: error });
   }
   if (!response.ok) {
     throw new Error(`The evidence API returned HTTP ${response.status}. No verification result is available.`);
   }
   try {
     return await response.json();
-  } catch {
-    throw new Error('The evidence API did not return a JSON report. No verification result is available.');
+  } catch (error) {
+    throw new Error('The evidence API did not return a JSON report. No verification result is available.', { cause: error });
   }
 }
 

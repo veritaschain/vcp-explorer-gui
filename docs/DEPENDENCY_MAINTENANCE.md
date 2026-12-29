@@ -86,3 +86,23 @@ Chromium API mode and Chromium static hash-subpath mode (56/56 total;
 zero HTTP(S) requests, blocked requests or browser errors during the
 verification phase). WebKit and Docker/NGINX checks are left to the
 repository's unchanged CI workflows.
+
+## ESLint 10 migration candidate (29 December 2026)
+
+Base `a570cba5c2da2a6251b9d10d226fa9ebef4e5782`. Latest compatible registry
+versions at review: ESLint 10.17.0, @eslint/js 10.0.1, paired
+@typescript-eslint/parser and eslint-plugin 8.79.0. These four tools are
+exactly pinned; Node 24 and TypeScript 5.9.3 are unchanged, matching the
+declared engine and peer ranges. No force or legacy-peer-deps resolution.
+All changed non-root lock entries are dev-only; production entries and
+vendored SDK are unchanged. The audit recorder now records ESLint and
+@eslint/js and requires their major versions to match.
+
+The new recommended preserve-caught-error rule identified the legacy
+Evidence API transport catch. Preserve transport and JSON-parse causes
+using ErrorOptions while retaining the existing user-facing messages
+and original abort propagation. Include ES2022.Error types (target
+remains ES2020). Three synthetic regression tests exercise connection,
+parser and abort failures without using the network. No rule suppression.
+
+Reference: [ESLint v10 migration guide](https://eslint.org/docs/latest/use/migrate-to-10.0.0).

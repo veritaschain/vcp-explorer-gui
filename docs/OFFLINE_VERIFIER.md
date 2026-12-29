@@ -103,3 +103,41 @@ mobile containment, and retained navigation. The new CI workflow runs Chromium,
 Firefox and WebKit; Chromium additionally exercises API-mode and static
 hash-router subpath builds. Existing navigation, accessibility, crypto, query,
 chain, certificate/print and real SDK/API integration checks remain in place.
+
+## Native Apple Safari regression
+
+The `Native Safari regression` workflow builds the same production GUI on
+a GitHub-hosted macOS 15 runner, starts Apple's `/usr/bin/safaridriver`,
+records Safari/macOS capabilities and runs synthetic evidence through real
+native file inputs via W3C WebDriver. Its test server is loopback-only with
+the distributed offline server's strict CSP (`connect-src 'none'`); the
+test also refuses every server request during verification and checks
+resource timings, CSP violations and page errors. It does not emulate
+`navigator.onLine=false` or change the host's network connection.
+
+The test covers actual file selection, three-valued outcomes, one-nanosecond
+tampering, absent trust, malformed input, cancellation, desktop containment
+and retained routes. Export is checked by observing the real report Blob
+and download filename; the native OS save dialog is not exercised. Existing
+Playwright tests still cover actual download. macOS CI is a native Safari
+browser test on a hosted virtual machine, not physical iPhone/iPad/Safari
+hardware, or a test of airplane mode.
+
+Run the same check on a desktop Mac using Node 24:
+
+```sh
+npm ci
+npm run build
+safaridriver --enable
+node tools/tests/check-native-safari.mjs
+```
+
+If your device requires authorization, enable Allow Remote Automation in
+Safari's Developer Settings. See [Apple's WebDriver documentation](https://developer.apple.com/documentation/safari-developer-tools/macos-enabling-webdriver).
+Results and synthetic screenshots appear in `offline-report-native-safari/`.
+For physical iOS/iPadOS testing, load the GUI before disconnecting network,
+select actual synthetic JSONL/AnchorRecord/key files from Files, run known
+intact/tampered/missing-key cases, confirm the exact verdicts, export the
+report to Files and reopen it, then repeat after cancellation. Record OS
+and Safari versions, device model, disconnect method and screenshots.
+Never use private production evidence in this regression.
